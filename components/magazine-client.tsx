@@ -1,0 +1,91 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { principles } from "../lib/default-content";
+import type { MagazineContent } from "../lib/content-types";
+
+type SearchEntry = { id: string; title: string; text: string; target: string };
+
+function countOccurrences(text: string, query: string) {
+  if (!query) return 0;
+  return text.toLocaleLowerCase("tr").split(query.toLocaleLowerCase("tr")).length - 1;
+}
+
+function Highlight({ text, query }: { text: string; query: string }) {
+  if (!query.trim()) return <>{text}</>;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = text.split(new RegExp(`(${escaped})`, "giu"));
+  return <>{parts.map((part, index) => part.toLocaleLowerCase("tr") === query.toLocaleLowerCase("tr") ? <mark key={index}>{part}</mark> : part)}</>;
+}
+
+export function MagazineClient({ initialContent }: { initialContent: MagazineContent }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [activeYear, setActiveYear] = useState<number | "all">("all");
+  const [current, setCurrent] = useState(0);
+
+  const years = useMemo(() => [...new Set(initialContent.issues.map((issue) => issue.year))].sort((a, b) => b - a), [initialContent.issues]);
+  const visibleIssues = activeYear === "all" ? initialContent.issues : initialContent.issues.filter((issue) => issue.year === activeYear);
+  const searchEntries = useMemo<SearchEntry[]>(() => [
+    { id: "about", title: "Hakkımızda", text: initialContent.about, target: "hakkimizda" },
+    ...principles.map((item, index) => ({ id: `principle-${index}`, title: item.title, text: `${item.title} ${item.text}`, target: "ilkeler" })),
+    ...initialContent.issues.map((issue) => ({ id: issue.id, title: `${issue.year} ${issue.season} · ${issue.title}`, text: `${issue.title} ${issue.theme} ${issue.status}`, target: issue.id })),
+    ...initialContent.articles.map((article) => ({ id: article.id, title: article.title, text: `${article.title} ${article.author} ${article.category} ${article.excerpt}`, target: article.issueId })),
+  ], [initialContent]);
+  const results = useMemo(() => {
+    const clean = query.trim();
+    if (clean.length < 2) return [];
+    return searchEntries.map((entry) => ({ ...entry, count: countOccurrences(entry.text, clean) })).filter((entry) => entry.count > 0);
+  }, [query, searchEntries]);
+  const occurrences = results.flatMap((result) => Array.from({ length: result.count }, () => result));
+
+  function goTo(target: SearchEntry) {
+    setActiveYear("all");
+    setSearchOpen(false);
+    setTimeout(() => document.getElementById(target.target)?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+  }
+
+  function navigateMatch(direction: number) {
+    if (!occurrences.length) return;
+    const next = (current + direction + occurrences.length) % occurrences.length;
+    setCurrent(next);
+    goTo(occurrences[next]);
+  }
+
+  return <>
+    <header className="site-header">
+      <a className="brand" href="#top"><span className="brand-mark">R</span><span><strong>{initialContent.siteTitle}</strong><small>dergi</small></span></a>
+      <nav className="desktop-nav"><a href="#hakkimizda">Hakkımızda</a><a href="#arsiv">Sayılar</a><a href="#ilkeler">Yayın İlkeleri</a></nav>
+      <div className="header-actions"><button className="round-button" aria-label="Site genelinde ara" onClick={() => setSearchOpen(true)}>⌕</button><button className="menu-button" onClick={() => setMenuOpen(true)}>Menü <span>☰</span></button></div>
+    </header>
+
+    <aside className={`drawer ${menuOpen ? "open" : ""}`} aria-hidden={!menuOpen}>
+      <div className="drawer-head"><p className="eyebrow">Keşfet</p><button className="round-button dark" onClick={() => setMenuOpen(false)}>×</button></div>
+      <nav className="drawer-links">
+        <a href="#hakkimizda" onClick={() => setMenuOpen(false)}><span>01</span>Hakkımızda</a><a href="#arsiv" onClick={() => setMenuOpen(false)}><span>02</span>Dergi Arşivi</a><a href="#ilkeler" onClick={() => setMenuOpen(false)}><span>03</span>Yayın İlkeleri</a><a href="/rolatif-yayin-ilkeleri-ve-yazar-onam.pdf" target="_blank"><span>04</span>Yazar Onam PDF</a>
+      </nav>
+      <div className="drawer-years"><p>Sayıları yıla göre filtrele</p><YearFilters years={years} value={activeYear} onChange={(year) => { setActiveYear(year); setMenuOpen(false); }} /></div>
+      <a className="admin-link" href="/admin">Yönetim paneli <span>→</span></a>
+    </aside>
+    {menuOpen && <button className="scrim" aria-label="Menüyü kapat" onClick={() => setMenuOpen(false)} />}
+
+    <main>
+      <section className="hero" id="top"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><p className="eyebrow">Marmara Üniversitesi · Sosyal Bilimler</p><h1><span>Fikirlerin</span><em>birbirine göre</em><span>konumlandığı yer.</span></h1><p className="hero-copy">Öğrencilerin ve akademisyenlerin bilimsel çalışmalarını literatüre kazandıran, disiplinlerarası yarı akademik yayın.</p><button className="hero-search" onClick={() => setSearchOpen(true)}><span>⌕</span><span>Dergide bir konu, yazar veya kelime ara…</span><kbd>⌘ K</kbd></button><div className="hero-meta"><span>Akademik makale</span><span>Kitap & film incelemesi</span><span>Deneme</span></div></section>
+
+      <section className="section-grid about" id="hakkimizda"><span className="section-index">01</span><div><p className="eyebrow">Hakkımızda</p><h2>Akademik merakı, yayıncılık pratiğiyle buluşturuyoruz.</h2></div><div className="about-copy"><p><Highlight text={initialContent.about} query={query}/></p><div className="discipline-list">{["Tarih","Coğrafya","Sosyoloji","Sanat Tarihi","Felsefe","Psikoloji"].map((item)=><span key={item}>{item}</span>)}</div></div></section>
+
+      <section className="archive" id="arsiv"><div className="archive-intro"><p className="eyebrow">Dergi arşivi</p><h2>Her dönem, yeni bir bakış açısı.</h2><p>Sayıları yıla göre süzün; yazı başlıkları, yazarlar ve özetler site aramasına otomatik olarak eklenir.</p></div><div className="archive-toolbar"><YearFilters years={years} value={activeYear} onChange={setActiveYear} dark/><span>{visibleIssues.length} sayı gösteriliyor</span></div><div className="issue-grid">{visibleIssues.map((issue,index)=><article className="issue-card" id={issue.id} key={issue.id}><div className="issue-number"><span>{issue.year} · {issue.season}</span><span className="status-badge">{issue.status}</span></div><div className="issue-cover"><b>{String(index+1).padStart(2,"0")}</b></div><h3><Highlight text={issue.title} query={query}/></h3><p className="issue-theme"><Highlight text={issue.theme} query={query}/></p><div className="article-list">{initialContent.articles.filter((article)=>article.issueId===issue.id).map((article)=><div className="article-item" key={article.id}><strong><Highlight text={article.title} query={query}/></strong><small>{article.category} · {article.author}</small></div>)}</div></article>)}</div></section>
+
+      <section className="section-grid principles" id="ilkeler"><span className="section-index">02</span><div><p className="eyebrow">Yayın ilkeleri</p><h2>Şeffaf, nesnel ve etik bir yayın süreci.</h2><p className="muted">Belgedeki ilkeler site içinde aranabilir metin olarak sunulmuştur.</p><a className="document-button" href="/rolatif-yayin-ilkeleri-ve-yazar-onam.pdf" target="_blank">Belgenin tamamını aç <span>↗</span></a></div><div className="principles-list">{principles.map((item,index)=><details key={item.title} open={index===0}><summary><span>{String(index+1).padStart(2,"0")}</span><Highlight text={item.title} query={query}/></summary><p><Highlight text={item.text} query={query}/></p></details>)}</div></section>
+    </main>
+
+    <footer><div className="brand"><span className="brand-mark">R</span><span><strong>{initialContent.siteTitle}</strong><small>dergi</small></span></div><p>Marmara Üniversitesi İnsan ve Toplum Bilimleri Fakültesi</p><a href="/admin">Yönetim</a></footer>
+
+    <section className={`search-panel ${searchOpen ? "open" : ""}`} aria-hidden={!searchOpen}><div className="search-shell"><div className="search-top"><p className="eyebrow">Site genelinde arama</p><button className="round-button dark" onClick={()=>setSearchOpen(false)}>×</button></div><input autoFocus={searchOpen} value={query} onChange={(event)=>{setQuery(event.target.value);setCurrent(0);}} placeholder="Aranacak kelimeyi yazın"/><div className="search-status"><strong>{query.trim().length<2?"En az 2 karakter yazın":occurrences.length?`${current+1} / ${occurrences.length} eşleşme`:"Sonuç bulunamadı"}</strong><div><button onClick={()=>navigateMatch(-1)}>↑</button><button onClick={()=>navigateMatch(1)}>↓</button></div></div><div className="search-results">{results.map((result)=><button key={result.id} onClick={()=>goTo(result)}><span><Highlight text={result.title} query={query}/></span><small>{result.count} eşleşme →</small></button>)}</div></div></section>
+  </>;
+}
+
+function YearFilters({years,value,onChange,dark=false}:{years:number[];value:number|"all";onChange:(year:number|"all")=>void;dark?:boolean}) {
+  return <div className={`year-filters ${dark?"dark":""}`}><button className={value==="all"?"active":""} onClick={()=>onChange("all")}>Tümü</button>{years.map((year)=><button className={value===year?"active":""} key={year} onClick={()=>onChange(year)}>{year}</button>)}</div>;
+}
