@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { principles } from "../lib/default-content";
-import type { MagazineContent } from "../lib/content-types";
+import type { Article, Issue, MagazineContent } from "../lib/content-types";
 
 type SearchEntry = { id: string; title: string; text: string; target: string };
 
@@ -24,6 +24,7 @@ export function MagazineClient({ initialContent }: { initialContent: MagazineCon
   const [query, setQuery] = useState("");
   const [activeYear, setActiveYear] = useState<number | "all">("all");
   const [current, setCurrent] = useState(0);
+  const [readerIssue, setReaderIssue] = useState<Issue | null>(null);
 
   const years = useMemo(() => [...new Set(initialContent.issues.map((issue) => issue.year))].sort((a, b) => b - a), [initialContent.issues]);
   const visibleIssues = activeYear === "all" ? initialContent.issues : initialContent.issues.filter((issue) => issue.year === activeYear);
@@ -75,7 +76,7 @@ export function MagazineClient({ initialContent }: { initialContent: MagazineCon
 
       <section className="section-grid about" id="hakkimizda"><span className="section-index">01</span><div><p className="eyebrow">Hakkımızda</p><h2>Akademik merakı, yayıncılık pratiğiyle buluşturuyoruz.</h2></div><div className="about-copy"><p><Highlight text={initialContent.about} query={query}/></p><div className="discipline-list">{["Tarih","Coğrafya","Sosyoloji","Sanat Tarihi","Felsefe","Psikoloji"].map((item)=><span key={item}>{item}</span>)}</div></div></section>
 
-      <section className="archive" id="arsiv"><div className="archive-intro"><p className="eyebrow">Dergi arşivi</p><h2>Her dönem, yeni bir bakış açısı.</h2><p>Sayıları yıla göre süzün; yazı başlıkları, yazarlar ve özetler site aramasına otomatik olarak eklenir.</p></div><div className="archive-toolbar"><YearFilters years={years} value={activeYear} onChange={setActiveYear} dark/><span>{visibleIssues.length} sayı gösteriliyor</span></div><div className="issue-grid">{visibleIssues.map((issue,index)=><article className="issue-card" id={issue.id} key={issue.id}><div className="issue-number"><span>{issue.year} · {issue.season}</span><span className="status-badge">{issue.status}</span></div><div className="issue-cover"><b>{String(index+1).padStart(2,"0")}</b></div><h3><Highlight text={issue.title} query={query}/></h3><p className="issue-theme"><Highlight text={issue.theme} query={query}/></p><div className="article-list">{initialContent.articles.filter((article)=>article.issueId===issue.id).map((article)=><div className="article-item" key={article.id}><strong><Highlight text={article.title} query={query}/></strong><small>{article.category} · {article.author}</small></div>)}</div></article>)}</div></section>
+      <section className="archive" id="arsiv"><div className="archive-intro"><p className="eyebrow">Dergi arşivi</p><h2>Her dönem, yeni bir bakış açısı.</h2><p>Sayıları yıla göre süzün; yazı başlıkları, yazarlar ve özetler site aramasına otomatik olarak eklenir.</p></div><div className="archive-toolbar"><YearFilters years={years} value={activeYear} onChange={setActiveYear} dark/><span>{visibleIssues.length} sayı gösteriliyor</span></div><div className="issue-grid">{visibleIssues.map((issue,index)=><article className="issue-card" id={issue.id} key={issue.id}><div className="issue-number"><span>{issue.year} · {issue.season}</span><span className="status-badge">{issue.status}</span></div><button className="issue-cover" onClick={()=>setReaderIssue(issue)} aria-label={`${issue.title} sayısını oku`}><b>{String(index+1).padStart(2,"0")}</b><span>Sayfaları aç →</span></button><h3><Highlight text={issue.title} query={query}/></h3><p className="issue-theme"><Highlight text={issue.theme} query={query}/></p><div className="article-list">{initialContent.articles.filter((article)=>article.issueId===issue.id).map((article)=><div className="article-item" key={article.id}><strong><Highlight text={article.title} query={query}/></strong><small>{article.category} · {article.author}</small></div>)}</div><button className="read-issue-button" onClick={()=>setReaderIssue(issue)}>Sayıyı sayfa sayfa oku <span>→</span></button></article>)}</div></section>
 
       <section className="section-grid principles" id="ilkeler"><span className="section-index">02</span><div><p className="eyebrow">Yayın ilkeleri</p><h2>Şeffaf, nesnel ve etik bir yayın süreci.</h2><p className="muted">Belgedeki ilkeler site içinde aranabilir metin olarak sunulmuştur.</p><a className="document-button" href="/rolatif-yayin-ilkeleri-ve-yazar-onam.pdf" target="_blank">Belgenin tamamını aç <span>↗</span></a></div><div className="principles-list">{principles.map((item,index)=><details key={item.title} open={index===0}><summary><span>{String(index+1).padStart(2,"0")}</span><Highlight text={item.title} query={query}/></summary><p><Highlight text={item.text} query={query}/></p></details>)}</div></section>
     </main>
@@ -83,7 +84,59 @@ export function MagazineClient({ initialContent }: { initialContent: MagazineCon
     <footer><div className="brand"><span className="brand-mark">R</span><span><strong>{initialContent.siteTitle}</strong><small>dergi</small></span></div><p>Marmara Üniversitesi İnsan ve Toplum Bilimleri Fakültesi</p><a href="/admin">Yönetim</a></footer>
 
     <section className={`search-panel ${searchOpen ? "open" : ""}`} aria-hidden={!searchOpen}><div className="search-shell"><div className="search-top"><p className="eyebrow">Site genelinde arama</p><button className="round-button dark" onClick={()=>setSearchOpen(false)}>×</button></div><input autoFocus={searchOpen} value={query} onChange={(event)=>{setQuery(event.target.value);setCurrent(0);}} placeholder="Aranacak kelimeyi yazın"/><div className="search-status"><strong>{query.trim().length<2?"En az 2 karakter yazın":occurrences.length?`${current+1} / ${occurrences.length} eşleşme`:"Sonuç bulunamadı"}</strong><div><button onClick={()=>navigateMatch(-1)}>↑</button><button onClick={()=>navigateMatch(1)}>↓</button></div></div><div className="search-results">{results.map((result)=><button key={result.id} onClick={()=>goTo(result)}><span><Highlight text={result.title} query={query}/></span><small>{result.count} eşleşme →</small></button>)}</div></div></section>
+
+    {readerIssue && <IssueReader issue={readerIssue} articles={initialContent.articles.filter((article)=>article.issueId===readerIssue.id)} siteTitle={initialContent.siteTitle} onClose={()=>setReaderIssue(null)} />}
   </>;
+}
+
+function IssueReader({issue,articles,siteTitle,onClose}:{issue:Issue;articles:Article[];siteTitle:string;onClose:()=>void}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [pageIndex,setPageIndex] = useState(0);
+  const pages = useMemo(() => ["cover","contents",...articles.map((article)=>article.id),"back"], [articles]);
+
+  function goToPage(next:number) {
+    const index = Math.max(0,Math.min(pages.length-1,next));
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollTo({left:index*track.clientWidth,behavior:"smooth"});
+    setPageIndex(index);
+  }
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKeyDown(event:KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+      if (event.key === "ArrowLeft") goToPage(pageIndex-1);
+      if (event.key === "ArrowRight") goToPage(pageIndex+1);
+    }
+    window.addEventListener("keydown",onKeyDown);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown",onKeyDown);
+    };
+  }, [onClose,pageIndex]);
+
+  function updatePageFromScroll() {
+    const track = trackRef.current;
+    if (!track?.clientWidth) return;
+    setPageIndex(Math.round(track.scrollLeft/track.clientWidth));
+  }
+
+  return <section className="reader-overlay" role="dialog" aria-modal="true" aria-label={`${issue.title} dergi okuyucu`}>
+    <header className="reader-header"><div><p>{siteTitle}</p><strong>{issue.title} · {issue.year} {issue.season}</strong></div><div className="reader-header-actions"><span>{pageIndex+1} / {pages.length}</span><button onClick={onClose} aria-label="Okuyucuyu kapat">×</button></div></header>
+    <div className="reader-stage">
+      <button className="reader-arrow previous" onClick={()=>goToPage(pageIndex-1)} disabled={pageIndex===0} aria-label="Önceki sayfa">←</button>
+      <div className="reader-track" ref={trackRef} onScroll={updatePageFromScroll}>
+        <article className="magazine-page cover-page"><span className="page-kicker">{issue.year} · {issue.season}</span><div className="cover-orbit"/><p className="cover-brand">{siteTitle}</p><h2>{issue.title}</h2><p>{issue.theme}</p><small>Okumak için sola kaydırın</small></article>
+        <article className="magazine-page contents-page"><span className="page-kicker">İçindekiler</span><h2>Bu sayıda</h2><ol>{articles.length ? articles.map((article,index)=><li key={article.id}><span>{String(index+1).padStart(2,"0")}</span><div><strong>{article.title}</strong><small>{article.category} · {article.author}</small></div></li>) : <li><div><strong>İçerikler hazırlanıyor</strong><small>Yeni yazılar yönetim panelinden eklendiğinde burada görünecek.</small></div></li>}</ol></article>
+        {articles.map((article,index)=><article className="magazine-page article-page" key={article.id}><div className="page-rule"><span>{article.category}</span><span>{String(index+3).padStart(2,"0")}</span></div><p className="article-author">{article.author}</p><h2>{article.title}</h2><p className="article-lead">{article.excerpt}</p><div className="article-columns"><p>{article.excerpt} Bu yazı, derginin disiplinlerarası yaklaşımı içinde konuyu farklı bakış açılarıyla ele alır. Tam metin yayına hazırlandığında içerik yönetim panelinden güncellenebilir.</p><p>Rölatif Dergi, akademik merakı erişilebilir bir yayın deneyimiyle buluşturur. Okur, sayfalar arasında sağa ve sola kaydırarak bu sayının bütün içeriklerini keşfedebilir.</p></div></article>)}
+        <article className="magazine-page back-page"><span className="page-kicker">Son sayfa</span><div><p className="cover-brand">{siteTitle}</p><h2>Bir sonraki sayıda yeniden buluşmak üzere.</h2><p>Yayın ilkeleri ve yazar onam belgesine ana sayfadan ulaşabilirsiniz.</p></div><button onClick={onClose}>Arşive dön</button></article>
+      </div>
+      <button className="reader-arrow next" onClick={()=>goToPage(pageIndex+1)} disabled={pageIndex===pages.length-1} aria-label="Sonraki sayfa">→</button>
+    </div>
+    <div className="reader-footer"><span>Sayfayı parmağınızla sağa-sola kaydırın</span><div>{pages.map((page,index)=><button key={page} className={pageIndex===index?"active":""} onClick={()=>goToPage(index)} aria-label={`${index+1}. sayfaya git`}/>)}</div></div>
+  </section>;
 }
 
 function YearFilters({years,value,onChange,dark=false}:{years:number[];value:number|"all";onChange:(year:number|"all")=>void;dark?:boolean}) {
