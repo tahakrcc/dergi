@@ -25,6 +25,8 @@ export function MagazineClient({ initialContent }: { initialContent: MagazineCon
   const [activeYear, setActiveYear] = useState<number | "all">("all");
   const [current, setCurrent] = useState(0);
   const [readerIssue, setReaderIssue] = useState<Issue | null>(null);
+  const [loaderVisible, setLoaderVisible] = useState(true);
+  const [loaderLeaving, setLoaderLeaving] = useState(false);
 
   const years = useMemo(() => [...new Set(initialContent.issues.map((issue) => issue.year))].sort((a, b) => b - a), [initialContent.issues]);
   const visibleIssues = activeYear === "all" ? initialContent.issues : initialContent.issues.filter((issue) => issue.year === activeYear);
@@ -58,6 +60,32 @@ export function MagazineClient({ initialContent }: { initialContent: MagazineCon
     return () => observer.disconnect();
   }, [activeYear]);
 
+  useEffect(() => {
+    const startedAt = performance.now();
+    let exitTimer = 0;
+    let hideTimer = 0;
+    let safetyTimer = 0;
+    let closing = false;
+    const closeLoader = () => {
+      if (closing) return;
+      closing = true;
+      const minimumWait = Math.max(0, 850 - (performance.now() - startedAt));
+      exitTimer = window.setTimeout(() => {
+        setLoaderLeaving(true);
+        hideTimer = window.setTimeout(() => setLoaderVisible(false), 450);
+      }, minimumWait);
+    };
+    if (document.readyState === "complete") closeLoader();
+    else window.addEventListener("load", closeLoader, { once: true });
+    safetyTimer = window.setTimeout(closeLoader, 2600);
+    return () => {
+      window.removeEventListener("load", closeLoader);
+      window.clearTimeout(exitTimer);
+      window.clearTimeout(hideTimer);
+      window.clearTimeout(safetyTimer);
+    };
+  }, []);
+
   function goTo(target: SearchEntry) {
     setActiveYear("all");
     setSearchOpen(false);
@@ -72,6 +100,10 @@ export function MagazineClient({ initialContent }: { initialContent: MagazineCon
   }
 
   return <>
+    {loaderVisible && <div className={`site-loader ${loaderLeaving ? "leaving" : ""}`} role="status" aria-live="polite">
+      <div className="site-loader-orbit" aria-hidden="true" />
+      <div className="site-loader-center"><span className="site-loader-mark">R</span><strong>{initialContent.siteTitle}</strong><small>Dergi hazırlanıyor</small><div className="site-loader-line"><span /></div></div>
+    </div>}
     <header className="site-header">
       <a className="brand" href="#top"><span className="brand-mark">R</span><span><strong>{initialContent.siteTitle}</strong><small>dergi</small></span></a>
       <nav className="desktop-nav"><a href="#hakkimizda">Hakkımızda</a><a href="#arsiv">Sayılar</a><a href="#ilkeler">Yayın İlkeleri</a></nav>
