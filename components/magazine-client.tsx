@@ -41,6 +41,23 @@ export function MagazineClient({ initialContent }: { initialContent: MagazineCon
   }, [query, searchEntries]);
   const occurrences = results.flatMap((result) => Array.from({ length: result.count }, () => result));
 
+  useEffect(() => {
+    const elements = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      elements.forEach((element) => element.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.14, rootMargin: "0px 0px -40px" });
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [activeYear]);
+
   function goTo(target: SearchEntry) {
     setActiveYear("all");
     setSearchOpen(false);
@@ -74,11 +91,11 @@ export function MagazineClient({ initialContent }: { initialContent: MagazineCon
     <main>
       <section className="hero" id="top"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><p className="eyebrow">Marmara Üniversitesi · Sosyal Bilimler</p><h1><span>Fikirlerin</span><em>birbirine göre</em><span>konumlandığı yer.</span></h1><p className="hero-copy">Öğrencilerin ve akademisyenlerin bilimsel çalışmalarını literatüre kazandıran, disiplinlerarası yarı akademik yayın.</p><button className="hero-search" onClick={() => setSearchOpen(true)}><span>⌕</span><span>Dergide bir konu, yazar veya kelime ara…</span><kbd>⌘ K</kbd></button><div className="hero-meta"><span>Akademik makale</span><span>Kitap & film incelemesi</span><span>Deneme</span></div></section>
 
-      <section className="section-grid about" id="hakkimizda"><span className="section-index">01</span><div><p className="eyebrow">Hakkımızda</p><h2>Akademik merakı, yayıncılık pratiğiyle buluşturuyoruz.</h2></div><div className="about-copy"><p><Highlight text={initialContent.about} query={query}/></p><div className="discipline-list">{["Tarih","Coğrafya","Sosyoloji","Sanat Tarihi","Felsefe","Psikoloji"].map((item)=><span key={item}>{item}</span>)}</div></div></section>
+      <section className="section-grid about" id="hakkimizda" data-reveal><span className="section-index">01</span><div><p className="eyebrow">Hakkımızda</p><h2>Akademik merakı, yayıncılık pratiğiyle buluşturuyoruz.</h2></div><div className="about-copy"><p><Highlight text={initialContent.about} query={query}/></p><div className="discipline-list">{["Tarih","Coğrafya","Sosyoloji","Sanat Tarihi","Felsefe","Psikoloji"].map((item)=><span key={item}>{item}</span>)}</div></div></section>
 
-      <section className="archive" id="arsiv"><div className="archive-intro"><p className="eyebrow">Dergi arşivi</p><h2>Her dönem, yeni bir bakış açısı.</h2><p>Sayıları yıla göre süzün; yazı başlıkları, yazarlar ve özetler site aramasına otomatik olarak eklenir.</p></div><div className="archive-toolbar"><YearFilters years={years} value={activeYear} onChange={setActiveYear} dark/><span>{visibleIssues.length} sayı gösteriliyor</span></div><div className="issue-grid">{visibleIssues.map((issue,index)=><article className="issue-card" id={issue.id} key={issue.id}><div className="issue-number"><span>{issue.year} · {issue.season}</span><span className="status-badge">{issue.status}</span></div><button className="issue-cover" onClick={()=>setReaderIssue(issue)} aria-label={`${issue.title} sayısını oku`}><b>{String(index+1).padStart(2,"0")}</b><span>Sayfaları aç →</span></button><h3><Highlight text={issue.title} query={query}/></h3><p className="issue-theme"><Highlight text={issue.theme} query={query}/></p><div className="article-list">{initialContent.articles.filter((article)=>article.issueId===issue.id).map((article)=><div className="article-item" key={article.id}><strong><Highlight text={article.title} query={query}/></strong><small>{article.category} · {article.author}</small></div>)}</div><button className="read-issue-button" onClick={()=>setReaderIssue(issue)}>Sayıyı sayfa sayfa oku <span>→</span></button></article>)}</div></section>
+      <section className="archive" id="arsiv"><div className="archive-intro" data-reveal><p className="eyebrow">Dergi arşivi</p><h2>Her dönem, yeni bir bakış açısı.</h2><p>Sayıları yıla göre süzün; yazı başlıkları, yazarlar ve özetler site aramasına otomatik olarak eklenir.</p></div><div className="archive-toolbar" data-reveal><YearFilters years={years} value={activeYear} onChange={setActiveYear} dark/><span>{visibleIssues.length} sayı gösteriliyor</span></div><div className="issue-grid">{visibleIssues.map((issue,index)=><article className="issue-card" id={issue.id} key={issue.id} data-reveal><div className="issue-number"><span>{issue.year} · {issue.season}</span><span className="status-badge">{issue.status}</span></div><button className="issue-cover" onClick={()=>setReaderIssue(issue)} aria-label={`${issue.title} sayısını oku`}><b>{String(index+1).padStart(2,"0")}</b><span>Sayfaları aç →</span></button><h3><Highlight text={issue.title} query={query}/></h3><p className="issue-theme"><Highlight text={issue.theme} query={query}/></p><div className="article-list">{initialContent.articles.filter((article)=>article.issueId===issue.id).map((article)=><div className="article-item" key={article.id}><strong><Highlight text={article.title} query={query}/></strong><small>{article.category} · {article.author}</small></div>)}</div><button className="read-issue-button" onClick={()=>setReaderIssue(issue)}>Sayıyı sayfa sayfa oku <span>→</span></button></article>)}</div></section>
 
-      <section className="section-grid principles" id="ilkeler"><span className="section-index">02</span><div><p className="eyebrow">Yayın ilkeleri</p><h2>Şeffaf, nesnel ve etik bir yayın süreci.</h2><p className="muted">Belgedeki ilkeler site içinde aranabilir metin olarak sunulmuştur.</p><a className="document-button" href="/rolatif-yayin-ilkeleri-ve-yazar-onam.pdf" target="_blank">Belgenin tamamını aç <span>↗</span></a></div><div className="principles-list">{principles.map((item,index)=><details key={item.title} open={index===0}><summary><span>{String(index+1).padStart(2,"0")}</span><Highlight text={item.title} query={query}/></summary><p><Highlight text={item.text} query={query}/></p></details>)}</div></section>
+      <section className="section-grid principles" id="ilkeler" data-reveal><span className="section-index">02</span><div><p className="eyebrow">Yayın ilkeleri</p><h2>Şeffaf, nesnel ve etik bir yayın süreci.</h2><p className="muted">Belgedeki ilkeler site içinde aranabilir metin olarak sunulmuştur.</p><a className="document-button" href="/rolatif-yayin-ilkeleri-ve-yazar-onam.pdf" target="_blank">Belgenin tamamını aç <span>↗</span></a></div><div className="principles-list">{principles.map((item,index)=><details key={item.title} open={index===0}><summary><span>{String(index+1).padStart(2,"0")}</span><Highlight text={item.title} query={query}/></summary><p><Highlight text={item.text} query={query}/></p></details>)}</div></section>
     </main>
 
     <footer><div className="brand"><span className="brand-mark">R</span><span><strong>{initialContent.siteTitle}</strong><small>dergi</small></span></div><p>Marmara Üniversitesi İnsan ve Toplum Bilimleri Fakültesi</p><a href="/admin">Yönetim</a></footer>
