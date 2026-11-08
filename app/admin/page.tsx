@@ -1,22 +1,26 @@
 import { AdminClient } from "../../components/admin-client";
-import { chatGPTSignInPath, chatGPTSignOutPath, getChatGPTUser } from "../chatgpt-auth";
-import { getAdminUser } from "../../lib/admin-auth";
+import { adminPasswordConfigured, isAdmin } from "../../lib/admin-auth";
 import { loadContent, seedDefaultsIfEmpty } from "../../lib/content";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
-  const user = await getChatGPTUser();
-  if (!user) return <AdminGate title="Yönetim paneli"><p>İçerikleri düzenlemek için ChatGPT hesabınızla giriş yapın.</p><a className="primary-link" href={chatGPTSignInPath("/admin")} target="_top">ChatGPT ile giriş yap</a></AdminGate>;
-
-  const access = await getAdminUser();
-  if (!access.authorized) return <AdminGate title="Bu hesap yetkili değil"><p>{user.email} hesabının yönetim izni bulunmuyor.</p><a href="/">Siteye dön</a></AdminGate>;
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  if (!(await isAdmin())) {
+    const params = await searchParams;
+    return <AdminGate configured={adminPasswordConfigured()} error={params.error === "1"} />;
+  }
 
   await seedDefaultsIfEmpty();
   const content = await loadContent();
-  return <AdminClient initialContent={content} displayName={user.displayName} signOutPath={chatGPTSignOutPath("/")} />;
+  return <AdminClient initialContent={content} displayName="Yönetici" signOutPath="/api/admin/logout" />;
 }
 
-function AdminGate({ title, children }: { title: string; children: React.ReactNode }) {
-  return <main className="admin-gate"><div><a className="brand" href="/"><span className="brand-mark">R</span><span><strong>Rölatif</strong><small>dergi</small></span></a><p className="eyebrow">Güvenli yönetim</p><h1>{title}</h1>{children}</div></main>;
+function AdminGate({ configured, error }: { configured: boolean; error: boolean }) {
+  return <main className="admin-gate"><div>
+    <Link className="brand" href="/"><span className="brand-mark">R</span><span><strong>Rölatif</strong><small>dergi</small></span></Link>
+    <p className="eyebrow">Güvenli yönetim</p><h1>Yönetim paneli</h1>
+    {!configured ? <p>Vercel proje ayarlarında <code>ADMIN_PASSWORD</code> ve <code>DATABASE_URL</code> değişkenlerini tanımlayın.</p> : <form action="/api/admin/login" method="post"><label>Yönetici şifresi<input name="password" type="password" autoComplete="current-password" required /></label>{error&&<p className="login-error">Şifre hatalı.</p>}<button className="primary-button">Giriş yap</button></form>}
+    <Link className="admin-back-link" href="/">← Siteye dön</Link>
+  </div></main>;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { principles } from "../lib/default-content";
 import type { Article, Issue, MagazineContent } from "../lib/content-types";
 
@@ -143,13 +143,13 @@ function IssueReader({issue,articles,siteTitle,onClose}:{issue:Issue;articles:Ar
   const [pageIndex,setPageIndex] = useState(0);
   const pages = useMemo(() => ["cover","contents",...articles.map((article)=>article.id),"back"], [articles]);
 
-  function goToPage(next:number) {
+  const goToPage = useCallback((next:number) => {
     const index = Math.max(0,Math.min(pages.length-1,next));
     const track = trackRef.current;
     if (!track) return;
     track.scrollTo({left:index*track.clientWidth,behavior:"smooth"});
     setPageIndex(index);
-  }
+  }, [pages.length]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -164,7 +164,7 @@ function IssueReader({issue,articles,siteTitle,onClose}:{issue:Issue;articles:Ar
       document.body.style.overflow = previous;
       window.removeEventListener("keydown",onKeyDown);
     };
-  }, [onClose,pageIndex]);
+  }, [onClose,pageIndex,goToPage]);
 
   function updatePageFromScroll() {
     const track = trackRef.current;

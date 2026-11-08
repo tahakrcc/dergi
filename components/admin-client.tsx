@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { MagazineContent } from "../lib/content-types";
 
 export function AdminClient({ initialContent, displayName, signOutPath }: { initialContent: MagazineContent; displayName: string; signOutPath: string }) {
@@ -21,8 +22,8 @@ export function AdminClient({ initialContent, displayName, signOutPath }: { init
   }
 
   return <main className="admin-page">
-    <header className="admin-header"><a className="brand" href="/"><span className="brand-mark">R</span><span><strong>Rölatif</strong><small>dergi</small></span></a><div><span>{displayName}</span><a href={signOutPath} target="_top">Çıkış</a></div></header>
-    <div className="admin-wrap"><aside><p className="eyebrow">İçerik yönetimi</p><h1>Yönetim paneli</h1><nav><button className={tab==="general"?"active":""} onClick={()=>setTab("general")}>Genel ayarlar</button><button className={tab==="issues"?"active":""} onClick={()=>setTab("issues")}>Dergi sayıları</button><button className={tab==="articles"?"active":""} onClick={()=>setTab("articles")}>Yazılar</button></nav><a href="/" className="site-return">← Siteyi görüntüle</a></aside>
+    <header className="admin-header"><Link className="brand" href="/"><span className="brand-mark">R</span><span><strong>Rölatif</strong><small>dergi</small></span></Link><div><span>{displayName}</span><a href={signOutPath} target="_top">Çıkış</a></div></header>
+    <div className="admin-wrap"><aside><p className="eyebrow">İçerik yönetimi</p><h1>Yönetim paneli</h1><nav><button className={tab==="general"?"active":""} onClick={()=>setTab("general")}>Genel ayarlar</button><button className={tab==="issues"?"active":""} onClick={()=>setTab("issues")}>Dergi sayıları</button><button className={tab==="articles"?"active":""} onClick={()=>setTab("articles")}>Yazılar</button></nav><Link href="/" className="site-return">← Siteyi görüntüle</Link></aside>
       <section className="admin-content">{message&&<div className="notice">{message}</div>}{tab==="general"&&<GeneralForm content={content} busy={busy} save={mutate}/>} {tab==="issues"&&<IssuePanel content={content} busy={busy} mutate={mutate}/>} {tab==="articles"&&<ArticlePanel content={content} busy={busy} mutate={mutate}/>}</section>
     </div>
   </main>;
