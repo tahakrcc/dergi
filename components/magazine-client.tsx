@@ -1,10 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { principles } from "../lib/default-content";
 import type { Article, Issue, MagazineContent } from "../lib/content-types";
+import { PdfIssueReader } from "./pdf-issue-reader";
 
 type SearchEntry = { id: string; title: string; text: string; target: string };
+
+function BrandMark({ className = "brand-mark" }: { className?: string }) {
+  return <span className={className} aria-hidden="true"><Image src="/rolatif-mark.png" alt="" width={1106} height={1422} priority /></span>;
+}
 
 function countOccurrences(text: string, query: string) {
   if (!query) return 0;
@@ -102,10 +108,10 @@ export function MagazineClient({ initialContent }: { initialContent: MagazineCon
   return <>
     {loaderVisible && <div className={`site-loader ${loaderLeaving ? "leaving" : ""}`} role="status" aria-live="polite">
       <div className="site-loader-orbit" aria-hidden="true" />
-      <div className="site-loader-center"><span className="site-loader-mark">R</span><strong>{initialContent.siteTitle}</strong><small>Dergi hazırlanıyor</small><div className="site-loader-line"><span /></div></div>
+      <div className="site-loader-center"><BrandMark className="site-loader-mark"/><strong>{initialContent.siteTitle}</strong><small>Dergi hazırlanıyor</small><div className="site-loader-line"><span /></div></div>
     </div>}
     <header className="site-header">
-      <a className="brand" href="#top"><span className="brand-mark">R</span><span><strong>{initialContent.siteTitle}</strong><small>dergi</small></span></a>
+      <a className="brand" href="#top"><BrandMark/><span><strong>{initialContent.siteTitle}</strong><small>dergi</small></span></a>
       <nav className="desktop-nav"><a href="#hakkimizda">Hakkımızda</a><a href="#arsiv">Sayılar</a><a href="#ilkeler">Yayın İlkeleri</a></nav>
       <div className="header-actions"><button className="round-button" aria-label="Site genelinde ara" onClick={() => setSearchOpen(true)}>⌕</button><button className="menu-button" onClick={() => setMenuOpen(true)}>Menü <span>☰</span></button></div>
     </header>
@@ -121,20 +127,20 @@ export function MagazineClient({ initialContent }: { initialContent: MagazineCon
     {menuOpen && <button className="scrim" aria-label="Menüyü kapat" onClick={() => setMenuOpen(false)} />}
 
     <main>
-      <section className="hero" id="top"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><p className="eyebrow">Marmara Üniversitesi · Sosyal Bilimler</p><h1><span>Fikirlerin</span><em>birbirine göre</em><span>konumlandığı yer.</span></h1><p className="hero-copy">Öğrencilerin ve akademisyenlerin bilimsel çalışmalarını literatüre kazandıran, disiplinlerarası yarı akademik yayın.</p><button className="hero-search" onClick={() => setSearchOpen(true)}><span>⌕</span><span>Dergide bir konu, yazar veya kelime ara…</span><kbd>⌘ K</kbd></button><div className="hero-meta"><span>Akademik makale</span><span>Kitap & film incelemesi</span><span>Deneme</span></div></section>
+      <section className="hero" id="top"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><p className="eyebrow">Sosyal ve Beşeri Bilimler Dergisi</p><h1><span>Teorilerden pratiğe,</span><em>akademik çalışmalara</em><span>atılan ilk adım.</span></h1><p className="hero-copy">Lisans öğrencilerinin teorik bilgilerini akademik uygulama ile birleştirmelerine imkân tanıyan ve profesyonel yayıncılık süreçlerine hazırlayan yarı akademik yayın organı.</p><button className="hero-search" onClick={() => setSearchOpen(true)}><span>⌕</span><span>Dergide bir konu, yazar veya kelime ara…</span><kbd>⌘ K</kbd></button><div className="hero-meta"><span>Akademik makale</span><span>Kitap & film incelemesi</span><span>Deneme</span></div></section>
 
       <section className="section-grid about" id="hakkimizda" data-reveal><span className="section-index">01</span><div><p className="eyebrow">Hakkımızda</p><h2>Akademik merakı, yayıncılık pratiğiyle buluşturuyoruz.</h2></div><div className="about-copy"><p><Highlight text={initialContent.about} query={query}/></p><div className="discipline-list">{["Tarih","Coğrafya","Sosyoloji","Sanat Tarihi","Felsefe","Psikoloji"].map((item)=><span key={item}>{item}</span>)}</div></div></section>
 
-      <section className="archive" id="arsiv"><div className="archive-intro" data-reveal><p className="eyebrow">Dergi arşivi</p><h2>Her dönem, yeni bir bakış açısı.</h2><p>Sayıları yıla göre süzün; yazı başlıkları, yazarlar ve özetler site aramasına otomatik olarak eklenir.</p></div><div className="archive-toolbar" data-reveal><YearFilters years={years} value={activeYear} onChange={setActiveYear} dark/><span>{visibleIssues.length} sayı gösteriliyor</span></div><div className="issue-grid">{visibleIssues.map((issue,index)=><article className="issue-card" id={issue.id} key={issue.id} data-reveal><div className="issue-number"><span>{issue.year} · {issue.season}</span><span className="status-badge">{issue.status}</span></div><button className="issue-cover" onClick={()=>setReaderIssue(issue)} aria-label={`${issue.title} sayısını oku`}><b>{String(index+1).padStart(2,"0")}</b><span>Sayfaları aç →</span></button><h3><Highlight text={issue.title} query={query}/></h3><p className="issue-theme"><Highlight text={issue.theme} query={query}/></p><div className="article-list">{initialContent.articles.filter((article)=>article.issueId===issue.id).map((article)=><div className="article-item" key={article.id}><strong><Highlight text={article.title} query={query}/></strong><small>{article.category} · {article.author}</small></div>)}</div><button className="read-issue-button" onClick={()=>setReaderIssue(issue)}>Sayıyı sayfa sayfa oku <span>→</span></button></article>)}</div></section>
+      <section className="archive" id="arsiv"><div className="archive-intro" data-reveal><p className="eyebrow">Dergi arşivi</p><h2>Her dönem, yeni bir bakış açısı.</h2></div><div className="archive-toolbar" data-reveal><YearFilters years={years} value={activeYear} onChange={setActiveYear} dark/><span>{visibleIssues.length} sayı gösteriliyor</span></div><div className="issue-grid">{visibleIssues.map((issue,index)=><article className="issue-card" id={issue.id} key={issue.id} data-reveal><div className="issue-number"><span>{issue.year} · {issue.season}</span><span className="status-badge">{issue.status}</span></div><button className="issue-cover" onClick={()=>setReaderIssue(issue)} aria-label={`${issue.title} sayısını oku`}><b>{String(index+1).padStart(2,"0")}</b><span>Sayfaları aç →</span></button><h3><Highlight text={issue.title} query={query}/></h3><p className="issue-theme"><Highlight text={issue.theme} query={query}/></p><div className="article-list">{initialContent.articles.filter((article)=>article.issueId===issue.id).map((article)=><div className="article-item" key={article.id}><strong><Highlight text={article.title} query={query}/></strong><small>{article.category} · {article.author}</small></div>)}</div><button className="read-issue-button" onClick={()=>setReaderIssue(issue)}>Sayıyı sayfa sayfa oku <span>→</span></button></article>)}</div></section>
 
-      <section className="section-grid principles" id="ilkeler" data-reveal><span className="section-index">02</span><div><p className="eyebrow">Yayın ilkeleri</p><h2>Şeffaf, nesnel ve etik bir yayın süreci.</h2><p className="muted">Belgedeki ilkeler site içinde aranabilir metin olarak sunulmuştur.</p><a className="document-button" href="/rolatif-yayin-ilkeleri-ve-yazar-onam.pdf" target="_blank">Belgenin tamamını aç <span>↗</span></a></div><div className="principles-list">{principles.map((item,index)=><details key={item.title} open={index===0}><summary><span>{String(index+1).padStart(2,"0")}</span><Highlight text={item.title} query={query}/></summary><p><Highlight text={item.text} query={query}/></p></details>)}</div></section>
+      <section className="section-grid principles" id="ilkeler" data-reveal><span className="section-index">02</span><div><p className="eyebrow">Yayın ilkeleri</p><h2>Lisans öğrencilerinin çalışmalarına alan açan yarı akademik yayın.</h2><a className="document-button" href="/rolatif-yayin-ilkeleri-ve-yazar-onam.pdf" target="_blank">Belgenin tamamını aç <span>↗</span></a></div><div className="principles-list">{principles.map((item,index)=><details key={item.title} open={index===0}><summary><span>{String(index+1).padStart(2,"0")}</span><Highlight text={item.title} query={query}/></summary><p><Highlight text={item.text} query={query}/></p></details>)}</div></section>
     </main>
 
-    <footer><div className="brand"><span className="brand-mark">R</span><span><strong>{initialContent.siteTitle}</strong><small>dergi</small></span></div><p>Marmara Üniversitesi İnsan ve Toplum Bilimleri Fakültesi</p><a href="/admin">Yönetim</a></footer>
+    <footer><div className="brand"><BrandMark/><span><strong>{initialContent.siteTitle}</strong><small>dergi</small></span></div><p>Sosyal ve Beşeri Bilimler Dergisi</p><a href="/admin">Yönetim</a></footer>
 
     <section className={`search-panel ${searchOpen ? "open" : ""}`} aria-hidden={!searchOpen}><div className="search-shell"><div className="search-top"><p className="eyebrow">Site genelinde arama</p><button className="round-button dark" onClick={()=>setSearchOpen(false)}>×</button></div><input autoFocus={searchOpen} value={query} onChange={(event)=>{setQuery(event.target.value);setCurrent(0);}} placeholder="Aranacak kelimeyi yazın"/><div className="search-status"><strong>{query.trim().length<2?"En az 2 karakter yazın":occurrences.length?`${current+1} / ${occurrences.length} eşleşme`:"Sonuç bulunamadı"}</strong><div><button onClick={()=>navigateMatch(-1)}>↑</button><button onClick={()=>navigateMatch(1)}>↓</button></div></div><div className="search-results">{results.map((result)=><button key={result.id} onClick={()=>goTo(result)}><span><Highlight text={result.title} query={query}/></span><small>{result.count} eşleşme →</small></button>)}</div></div></section>
 
-    {readerIssue && <IssueReader issue={readerIssue} articles={initialContent.articles.filter((article)=>article.issueId===readerIssue.id)} siteTitle={initialContent.siteTitle} onClose={()=>setReaderIssue(null)} />}
+    {readerIssue && (readerIssue.pdfUrl ? <PdfIssueReader issue={readerIssue} siteTitle={initialContent.siteTitle} onClose={()=>setReaderIssue(null)}/> : <IssueReader issue={readerIssue} articles={initialContent.articles.filter((article)=>article.issueId===readerIssue.id)} siteTitle={initialContent.siteTitle} onClose={()=>setReaderIssue(null)} />)}
   </>;
 }
 

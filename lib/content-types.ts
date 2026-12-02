@@ -6,6 +6,8 @@ export type Issue = {
   theme: string;
   status: string;
   sortOrder: number;
+  pdfUrl?: string;
+  pdfName?: string;
 };
 
 export type Article = {

@@ -1,5 +1,5 @@
 import { isAdmin } from "../../../../lib/admin-auth";
-import { addArticle, addIssue, deleteArticle, deleteIssue, loadContent, saveSettings, seedDefaultsIfEmpty } from "../../../../lib/content";
+import { addArticle, addIssue, attachIssuePdf, deleteArticle, deleteIssue, loadContent, saveSettings, seedDefaultsIfEmpty } from "../../../../lib/content";
 
 async function authorize() {
   return isAdmin();
@@ -32,6 +32,14 @@ export async function PUT(request: Request) {
     await addIssue({ id: crypto.randomUUID(), year, season, title, theme, status, sortOrder: Date.now() });
   } else if (action === "issue:delete") {
     await deleteIssue(String(body.id ?? ""));
+  } else if (action === "issue:pdf") {
+    const id = String(body.id ?? "");
+    const pdfUrl = String(body.pdfUrl ?? "");
+    const pdfName = String(body.pdfName ?? "").trim();
+    if (!id || !pdfName || (!pdfUrl.startsWith("https://") && !pdfUrl.startsWith("/"))) {
+      return Response.json({ error: "PDF bilgileri geçersiz" }, { status: 400 });
+    }
+    await attachIssuePdf(id, pdfUrl, pdfName);
   } else if (action === "article:add") {
     const issueId = String(body.issueId ?? "");
     const category = String(body.category ?? "").trim();

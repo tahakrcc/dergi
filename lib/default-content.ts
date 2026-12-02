@@ -2,9 +2,9 @@ import type { MagazineContent } from "./content-types";
 
 export const defaultContent: MagazineContent = {
   siteTitle: "Rölatif",
-  about: "Rölatif Dergi, Marmara Üniversitesi İnsan ve Toplum Bilimleri Fakültesi bünyesinde; öğrencilerin teorik bilgilerini yazım, tasarım, yayın yönetimi ve editoryal süreçlerle birleştirebildiği yarı akademik bir yayın organıdır.",
+  about: "Rölatif Dergi, lisans öğrencilerinin teorik bilgilerini akademik uygulama ile birleştirmelerine imkân tanıyan; yazım, tasarım, yayın yönetimi ve editoryal süreçlerde deneyim kazandıran yarı akademik bir yayın organıdır.",
   issues: [
-    { id: "issue-2026-1", year: 2026, season: "Bahar", title: "Sayı 01", theme: "Sınırlar ve Karşılaşmalar", status: "Hazırlanıyor", sortOrder: 30 },
+    { id: "issue-2026-1", year: 2026, season: "Bahar", title: "Sayı 01", theme: "Sınırlar ve Karşılaşmalar", status: "Hazırlanıyor", sortOrder: 30, pdfUrl: "/rolatif-yayin-ilkeleri-ve-yazar-onam.pdf", pdfName: "rolatif-yayin-ilkeleri-ve-yazar-onam.pdf" },
     { id: "issue-2025-2", year: 2025, season: "Güz", title: "Örnek Arşiv", theme: "Kent, Hafıza ve Gündelik Hayat", status: "Örnek içerik", sortOrder: 20 },
     { id: "issue-2025-1", year: 2025, season: "Bahar", title: "Örnek Arşiv", theme: "Toplumun Değişen Yüzleri", status: "Örnek içerik", sortOrder: 10 },
   ],
@@ -16,7 +16,7 @@ export const defaultContent: MagazineContent = {
 };
 
 export const principles = [
-  { title: "Kurumsal Kimlik ve Yayın Amacı", text: "Rölatif Dergi, öğrenci ve akademisyenlerin bilimsel çalışmalarını literatüre kazandıran yarı akademik bir yayın organıdır. Her akademik dönemde bir sayı çıkarmak üzere planlanmıştır." },
+  { title: "Kurumsal Kimlik ve Yayın Amacı", text: "Rölatif Dergi, lisans öğrencilerinin çalışmalarını içeren yarı akademik bir yayın organıdır. Her akademik dönemde bir sayı çıkarmak üzere planlanmıştır." },
   { title: "Yayın Kapsamı ve Disiplinler", text: "Tarih, Coğrafya, Sosyoloji, Sanat Tarihi, Felsefe, Psikoloji ve ilişkili alt dallardan makale, kitap incelemesi, film analizi ve denemeler kabul edilir." },
   { title: "Akademik Dil ve Nesnellik", text: "Yazarların nesnel, kanıta dayalı ve akademik bir dil kullanması; çıkarımlarını bilimsel yöntem ve kanıtlanabilir verilerle desteklemesi esastır." },
   { title: "Etik İlkeler ve Sorumluluklar", text: "Ayrımcılık, nefret söylemi ve veri tahrifatına karşı sıfır tolerans uygulanır. İnsan katılımlı araştırmalarda bilgilendirilmiş onam ve anonimlik zorunludur." },
